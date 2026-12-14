@@ -33,6 +33,8 @@ export type ListingSummary = {
   price: number | null;
   status: ListingStatus;
   createdAt: Date;
+  /** Адрес первого фото или null, если фото нет. */
+  coverUrl: string | null;
 };
 
 export const MAX_PRICE = 10_000_000;

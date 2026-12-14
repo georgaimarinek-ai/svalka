@@ -74,12 +74,23 @@ export const listingPhotos = pgTable(
   "listing_photos",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    listingId: uuid("listing_id")
+    /** Кто загрузил. Привязать фото к объявлению может только он. */
+    userId: uuid("user_id")
       .notNull()
-      .references(() => listings.id, { onDelete: "cascade" }),
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Пусто, пока фото загружено, но объявление ещё не опубликовано. */
+    listingId: uuid("listing_id").references(() => listings.id, {
+      onDelete: "cascade",
+    }),
     url: text("url").notNull(),
     /** Порядок показа, 0 — обложка. */
     position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
   },
-  (table) => [index("listing_photos_listing_idx").on(table.listingId)],
+  (table) => [
+    index("listing_photos_listing_idx").on(table.listingId, table.position),
+    index("listing_photos_user_idx").on(table.userId),
+  ],
 );

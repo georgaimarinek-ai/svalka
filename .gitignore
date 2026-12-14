@@ -161,3 +161,6 @@ vite.config.ts.timestamp-*
 out/
 next-env.d.ts
 .vercel
+
+# локальные загрузки при разработке
+.data/

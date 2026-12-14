@@ -38,9 +38,35 @@ async function ListingDetails({
 
   return (
     <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
-      <div className="flex aspect-square items-center justify-center rounded-xl border border-line bg-surface text-8xl">
-        <span aria-hidden>{category?.icon ?? "📦"}</span>
-      </div>
+      {listing.photos.length > 0 ? (
+        <div>
+          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-xl">
+            {listing.photos.map((photo, index) => (
+              <li
+                key={photo.id}
+                className="aspect-square w-full shrink-0 snap-center overflow-hidden rounded-xl border border-line bg-surface"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photo.url}
+                  alt={`${listing.title}, фото ${index + 1}`}
+                  loading={index === 0 ? "eager" : "lazy"}
+                  className="size-full object-contain"
+                />
+              </li>
+            ))}
+          </ul>
+          {listing.photos.length > 1 && (
+            <p className="mt-1 text-center text-xs text-muted">
+              {listing.photos.length} фото, листайте вбок
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="flex aspect-square items-center justify-center rounded-xl border border-line bg-surface text-8xl">
+          <span aria-hidden>{category?.icon ?? "📦"}</span>
+        </div>
+      )}
 
       <div className="flex flex-col gap-4">
         <div className="rounded-xl border border-line bg-surface p-5">

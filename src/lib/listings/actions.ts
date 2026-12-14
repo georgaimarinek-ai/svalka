@@ -1,10 +1,13 @@
 "use server";
 
+import { and, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { listings } from "@/db/schema";
+import { listingPhotos, listings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
+import { MAX_PHOTOS } from "@/lib/photos/limits";
+import { isUuid } from "./ids";
 import { listingSchema } from "./validation";
 
 export type ListingFormState = {
@@ -38,10 +41,44 @@ export async function createListing(
     return { fieldErrors: z.flattenError(parsed.error).fieldErrors, values };
   }
 
-  const [created] = await getDb()
-    .insert(listings)
-    .values({ ...parsed.data, userId: user.id })
-    .returning({ id: listings.id });
+  const photoIds = [
+    ...new Set(
+      formData
+        .getAll("photoIds")
+        .filter((id): id is string => typeof id === "string" && isUuid(id)),
+    ),
+  ];
+  if (photoIds.length > MAX_PHOTOS) {
+    return {
+      fieldErrors: { photoIds: [`Можно добавить не больше ${MAX_PHOTOS} фото`] },
+      values,
+    };
+  }
+
+  const created = await getDb().transaction(async (tx) => {
+    const [listing] = await tx
+      .insert(listings)
+      .values({ ...parsed.data, userId: user.id })
+      .returning({ id: listings.id });
+
+    // Привязываем только свои и ещё не использованные фото.
+    let position = 0;
+    for (const photoId of photoIds) {
+      const attached = await tx
+        .update(listingPhotos)
+        .set({ listingId: listing.id, position })
+        .where(
+          and(
+            eq(listingPhotos.id, photoId),
+            eq(listingPhotos.userId, user.id),
+            isNull(listingPhotos.listingId),
+          ),
+        )
+        .returning({ id: listingPhotos.id });
+      if (attached.length > 0) position += 1;
+    }
+    return listing;
+  });
 
   redirect(`/listings/${created.id}`);
 }

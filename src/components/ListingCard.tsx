@@ -17,7 +17,18 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
       className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface hover:border-brand"
     >
       <div className="relative flex aspect-square items-center justify-center bg-page text-5xl">
-        <span aria-hidden>{category?.icon ?? "📦"}</span>
+        {listing.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={listing.coverUrl}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <span aria-hidden>{category?.icon ?? "📦"}</span>
+        )}
         {isFree && (
           <span className="absolute top-2 left-2 rounded-md bg-brand px-2 py-0.5 text-xs font-semibold text-white">
             Даром

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PhotoPicker } from "@/components/PhotoPicker";
 import { categories } from "@/lib/categories";
 import {
   createListing,
@@ -35,6 +36,7 @@ export function ListingForm() {
   const [type, setType] = useState<ListingType>(
     values.type === "sale" ? "sale" : "free",
   );
+  const [photosBusy, setPhotosBusy] = useState(false);
 
   return (
     <form {...formProps} className="flex flex-col gap-4" noValidate>
@@ -84,6 +86,15 @@ export function ListingForm() {
           <FieldError errors={errors.price} />
         </label>
       )}
+
+      <div>
+        <PhotoPicker onBusyChange={setPhotosBusy} />
+        {errors.photoIds?.[0] && (
+          <p role="alert" className="mt-1 text-sm text-red-700">
+            {errors.photoIds[0]}
+          </p>
+        )}
+      </div>
 
       <label className="block text-sm font-medium">
         Название
@@ -178,10 +189,14 @@ export function ListingForm() {
 
       <button
         type="submit"
-        disabled={pending}
+        disabled={pending || photosBusy}
         className="rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
       >
-        {pending ? "Публикуем…" : "Опубликовать"}
+        {pending
+          ? "Публикуем…"
+          : photosBusy
+            ? "Фото загружаются…"
+            : "Опубликовать"}
       </button>
     </form>
   );

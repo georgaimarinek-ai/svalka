@@ -1,7 +1,8 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { getDb } from "@/db";
-import { listings, users } from "@/db/schema";
+import { listingPhotos, listings, users } from "@/db/schema";
+import { isUuid } from "./ids";
 import type { ListingSummary } from "./types";
 
 const summaryColumns = {
@@ -14,14 +15,14 @@ const summaryColumns = {
   price: listings.price,
   status: listings.status,
   createdAt: listings.createdAt,
+  // Имена таблиц заданы явно: Drizzle не подставляет их в sql-шаблон,
+  // и "id" внутри подзапроса иначе относился бы к listing_photos.
+  coverUrl: sql<string | null>`(
+    select p.url from listing_photos p
+    where p.listing_id = "listings"."id"
+    order by p.position limit 1
+  )`,
 };
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-export function isUuid(value: string): boolean {
-  return UUID_PATTERN.test(value);
-}
 
 /** Свежие активные объявления для ленты. */
 export async function getFeed(limit = 40): Promise<ListingSummary[]> {
@@ -48,7 +49,14 @@ export async function getListing(id: string) {
     .innerJoin(users, eq(listings.userId, users.id))
     .where(eq(listings.id, id))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+
+  const photos = await getDb()
+    .select({ id: listingPhotos.id, url: listingPhotos.url })
+    .from(listingPhotos)
+    .where(eq(listingPhotos.listingId, row.id))
+    .orderBy(asc(listingPhotos.position));
+  return { ...row, photos };
 }
 
 /** Объявления пользователя. Чужим показываем только активные. */
