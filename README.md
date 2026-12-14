@@ -31,21 +31,40 @@ Next.js + TypeScript, PostgreSQL, объектное хранилище для �
 
 ## Запуск локально
 
-Нужен Node.js 20 или новее.
+Нужны Node.js 20 или новее и PostgreSQL (локальная или проект в [Neon](https://neon.tech)).
 
 ```bash
 npm install
-npm run dev     # http://localhost:3000
-npm run lint    # проверка кода
-npm run build   # production-сборка
+cp .env.example .env.local   # вписать DATABASE_URL и AUTH_SECRET
+npm run db:migrate           # создать таблицы
+npm run dev                  # http://localhost:3000
 ```
+
+Другие команды:
+
+```bash
+npm run lint          # проверка кода
+npm run build         # production-сборка
+npm run db:generate   # новая миграция после правки src/db/schema.ts
+```
+
+## Переменные окружения
+
+| Переменная | Зачем |
+| --- | --- |
+| `DATABASE_URL` | Строка подключения к PostgreSQL. В Neon брать pooled connection string |
+| `AUTH_SECRET` | Секрет для подписи сессий. Сгенерировать: `npx auth secret` |
+
+Секреты хранятся только в `.env.local` и в настройках Vercel, в репозиторий не попадают.
 
 ## Структура
 
 - `src/app` — страницы (App Router)
-- `src/components` — общие компоненты (шапка, нижняя навигация, карточка объявления)
-- `src/lib` — категории, типы объявлений, форматирование
+- `src/components` — общие компоненты
+- `src/db` — схема базы (Drizzle ORM) и подключение
+- `src/lib` — категории, типы объявлений, вход и регистрация
+- `drizzle` — SQL-миграции
 
 ## Статус
 
-Готов каркас приложения: главная с примерами объявлений, шапка и мобильная навигация, заглушки страниц входа, нового объявления и профиля. Дальше — база данных, вход по email и создание объявлений.
+Готовы каркас, схема базы (пользователи, объявления, фото), регистрация и вход по email с паролем. Дальше — создание объявлений с фото и лента из базы.

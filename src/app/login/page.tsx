@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/ComingSoon";
+import { AuthForm } from "@/components/AuthForm";
 
-export const metadata: Metadata = { title: "Вход и регистрация" };
+export const metadata: Metadata = { title: "Вход" };
 
-export default function Page() {
-  return <ComingSoon title="Вход и регистрация" text="Вход по email появится на следующем шаге." />;
+export default function LoginPage() {
+  return <AuthForm mode="login" />;
 }
