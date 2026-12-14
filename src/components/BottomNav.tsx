@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
 const items = [
   { href: "/", label: "Лента", icon: "🏠" },
@@ -9,9 +10,20 @@ const items = [
   { href: "/profile", label: "Профиль", icon: "👤" },
 ];
 
+/** Пока адрес страницы неизвестен, показываем меню без выделения. */
 export function BottomNav() {
-  const pathname = usePathname();
+  return (
+    <Suspense fallback={<NavView pathname={null} />}>
+      <CurrentNav />
+    </Suspense>
+  );
+}
 
+function CurrentNav() {
+  return <NavView pathname={usePathname()} />;
+}
+
+function NavView({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Основная навигация"

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { login, register, type AuthFormState } from "@/lib/auth/actions";
+import { useFormAction } from "@/lib/useFormAction";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
@@ -18,7 +18,7 @@ function FieldError({ id, errors }: { id: string; errors?: string[] }) {
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const isRegister = mode === "register";
-  const [state, action, pending] = useActionState<AuthFormState, FormData>(
+  const { state, formProps, pending } = useFormAction<AuthFormState>(
     isRegister ? register : login,
     {},
   );
@@ -30,7 +30,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {isRegister ? "Регистрация" : "Вход"}
       </h1>
 
-      <form action={action} className="mt-4 flex flex-col gap-4" noValidate>
+      <form {...formProps} className="mt-4 flex flex-col gap-4" noValidate>
         {isRegister && (
           <label className="block text-sm font-medium">
             Имя

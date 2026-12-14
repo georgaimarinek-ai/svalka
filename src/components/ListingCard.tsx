@@ -1,13 +1,21 @@
+import Link from "next/link";
 import { getCategory } from "@/lib/categories";
 import { formatPrice } from "@/lib/format";
-import { conditionLabels, type Listing } from "@/lib/listings";
+import {
+  conditionLabels,
+  statusLabels,
+  type ListingSummary,
+} from "@/lib/listings/types";
 
-export function ListingCard({ listing }: { listing: Listing }) {
+export function ListingCard({ listing }: { listing: ListingSummary }) {
   const category = getCategory(listing.categorySlug);
   const isFree = listing.type === "free";
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+    <Link
+      href={`/listings/${listing.id}`}
+      className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface hover:border-brand"
+    >
       <div className="relative flex aspect-square items-center justify-center bg-page text-5xl">
         <span aria-hidden>{category?.icon ?? "📦"}</span>
         {isFree && (
@@ -15,10 +23,15 @@ export function ListingCard({ listing }: { listing: Listing }) {
             Даром
           </span>
         )}
+        {listing.status !== "active" && (
+          <span className="absolute right-2 bottom-2 rounded-md bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">
+            {statusLabels[listing.status]}
+          </span>
+        )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-3">
         <p className="text-base font-bold">
-          {isFree || listing.price === undefined
+          {isFree || listing.price === null
             ? "Бесплатно"
             : formatPrice(listing.price)}
         </p>
@@ -27,6 +40,6 @@ export function ListingCard({ listing }: { listing: Listing }) {
           {listing.city} · {conditionLabels[listing.condition]}
         </p>
       </div>
-    </article>
+    </Link>
   );
 }

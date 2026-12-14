@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ListingCard } from "@/components/ListingCard";
+import { Suspense } from "react";
+import { ListingGrid, ListingGridSkeleton } from "@/components/ListingGrid";
 import { categories } from "@/lib/categories";
-import { demoListings } from "@/lib/listings";
+import { getFeed } from "@/lib/listings/queries";
 
 export default function HomePage() {
   return (
@@ -42,17 +43,22 @@ export default function HomePage() {
         <h2 id="feed-title" className="text-lg font-bold">
           Свежие объявления
         </h2>
-        <p className="mt-1 text-xs text-muted">
-          Пока это примеры: настоящие объявления появятся на следующих шагах.
-        </p>
-        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-          {demoListings.map((listing) => (
-            <li key={listing.id}>
-              <ListingCard listing={listing} />
-            </li>
-          ))}
-        </ul>
+        <div className="mt-3">
+          <Suspense fallback={<ListingGridSkeleton />}>
+            <Feed />
+          </Suspense>
+        </div>
       </section>
     </div>
+  );
+}
+
+async function Feed() {
+  const listings = await getFeed();
+  return (
+    <ListingGrid
+      listings={listings}
+      emptyText="Объявлений пока нет. Станьте первым!"
+    />
   );
 }
