@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, isNull } from "drizzle-orm";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -8,6 +9,11 @@ import { listingPhotos, listings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { MAX_PHOTOS } from "@/lib/photos/limits";
 import { isUuid } from "./ids";
+import {
+  listingStatuses,
+  type ListingStatus,
+  type ListingType,
+} from "./types";
 import { listingSchema } from "./validation";
 
 export type ListingFormState = {
@@ -81,4 +87,34 @@ export async function createListing(
   });
 
   redirect(`/listings/${created.id}`);
+}
+
+/** Какие статусы автор может поставить объявлению этого типа. */
+function allowedStatuses(type: ListingType): ListingStatus[] {
+  return ["active", "reserved", type === "free" ? "given" : "sold"];
+}
+
+/** Меняет статус объявления. Доступно только автору. */
+export async function setListingStatus(formData: FormData): Promise<void> {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+
+  const listingId = formData.get("listingId");
+  const status = formData.get("status") as ListingStatus;
+  if (typeof listingId !== "string" || !isUuid(listingId)) return;
+  if (!listingStatuses.includes(status)) return;
+
+  const db = getDb();
+  const [listing] = await db
+    .select({ type: listings.type })
+    .from(listings)
+    .where(and(eq(listings.id, listingId), eq(listings.userId, user.id)))
+    .limit(1);
+  if (!listing || !allowedStatuses(listing.type).includes(status)) return;
+
+  await db
+    .update(listings)
+    .set({ status, updatedAt: new Date() })
+    .where(and(eq(listings.id, listingId), eq(listings.userId, user.id)));
+  refresh();
 }

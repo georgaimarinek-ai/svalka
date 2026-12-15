@@ -15,6 +15,13 @@
       "when": 1797287180443,
       "tag": "0001_cute_captain_america",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797287544060,
+      "tag": "0002_furry_stryfe",
+      "breakpoints": true
     }
   ]
 }

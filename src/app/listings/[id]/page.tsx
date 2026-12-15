@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { OwnerActions, VisitorActions } from "@/components/ListingActions";
+import { getCurrentUser } from "@/lib/auth/session";
 import { getCategory } from "@/lib/categories";
+import { isFavorite } from "@/lib/favorites/queries";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getListing } from "@/lib/listings/queries";
 import { conditionLabels, statusLabels } from "@/lib/listings/types";
@@ -31,6 +34,11 @@ async function ListingDetails({
   const { id } = await params;
   const listing = await getListing(id);
   if (!listing) notFound();
+
+  const user = await getCurrentUser();
+  const isOwner = user?.id === listing.sellerId;
+  const favorite =
+    user && !isOwner ? await isFavorite(user.id, listing.id) : false;
 
   const category = getCategory(listing.categorySlug);
   const isFree = listing.type === "free" || listing.price === null;
@@ -93,6 +101,23 @@ async function ListingDetails({
             <dt className="text-muted">Размещено</dt>
             <dd>{formatDate(listing.createdAt)}</dd>
           </dl>
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface p-5">
+          {isOwner ? (
+            <OwnerActions
+              listingId={listing.id}
+              status={listing.status}
+              type={listing.type}
+            />
+          ) : (
+            <VisitorActions
+              listingId={listing.id}
+              status={listing.status}
+              favorite={favorite}
+              loggedIn={Boolean(user)}
+            />
+          )}
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-5">

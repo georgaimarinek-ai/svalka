@@ -3,10 +3,13 @@ import {
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 export const listingType = pgEnum("listing_type", ["free", "sale"]);
 
@@ -67,6 +70,12 @@ export const listings = pgTable(
     index("listings_user_idx").on(table.userId),
     index("listings_category_idx").on(table.categorySlug),
     index("listings_city_idx").on(table.city),
+    // Полнотекстовый поиск по названию и описанию с русской морфологией.
+    // Выражение должно совпадать с тем, что в запросе ленты.
+    index("listings_search_idx").using(
+      "gin",
+      sql`to_tsvector('russian', ${table.title} || ' ' || ${table.description})`,
+    ),
   ],
 );
 
@@ -92,5 +101,81 @@ export const listingPhotos = pgTable(
   (table) => [
     index("listing_photos_listing_idx").on(table.listingId, table.position),
     index("listing_photos_user_idx").on(table.userId),
+  ],
+);
+
+export const favorites = pgTable(
+  "favorites",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.listingId] }),
+    index("favorites_listing_idx").on(table.listingId),
+  ],
+);
+
+/** Переписка покупателя с автором по одному объявлению. */
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listingId: uuid("listing_id")
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    /** Кто написал первым. */
+    buyerId: uuid("buyer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Автор объявления. */
+    sellerId: uuid("seller_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** До какого момента каждая сторона прочитала переписку. */
+    buyerReadAt: timestamp("buyer_read_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    sellerReadAt: timestamp("seller_read_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("conversations_listing_buyer_uq").on(table.listingId, table.buyerId),
+    index("conversations_buyer_idx").on(table.buyerId, table.lastMessageAt),
+    index("conversations_seller_idx").on(table.sellerId, table.lastMessageAt),
+  ],
+);
+
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("messages_conversation_idx").on(table.conversationId, table.createdAt),
   ],
 );
