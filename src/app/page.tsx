@@ -8,7 +8,7 @@ import {
   parseFeedFilters,
   type RawSearchParams,
 } from "@/lib/listings/filters";
-import { getFeed, getFeedCities } from "@/lib/listings/queries";
+import { getFeed } from "@/lib/listings/queries";
 
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
@@ -47,15 +47,12 @@ async function Feed({
   searchParams: Promise<RawSearchParams>;
 }) {
   const filters = parseFeedFilters(await searchParams);
-  const [{ listings, hasMore }, cities] = await Promise.all([
-    getFeed(filters),
-    getFeedCities(),
-  ]);
+  const { listings, hasMore } = await getFeed(filters);
   const filtered = hasActiveFilters(filters);
 
   return (
     <>
-      <FeedFilters filters={filters} cities={cities} />
+      <FeedFilters filters={filters} />
       <section aria-labelledby="feed-title">
         <h2 id="feed-title" className="text-[21px] font-bold">
           {filtered ? "Найденные объявления" : "Свежие объявления"}

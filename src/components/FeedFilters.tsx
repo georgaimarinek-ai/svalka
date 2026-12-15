@@ -1,5 +1,6 @@
 import Form from "next/form";
 import Link from "next/link";
+import { CityInput } from "@/components/CityInput";
 import { Icon } from "@/components/Icon";
 import { categories } from "@/lib/categories";
 import {
@@ -20,13 +21,7 @@ const tileClass =
 const activeTileClass = "ring-2 ring-brand ring-offset-2 ring-offset-page";
 
 /** Поиск, категории и фильтры ленты. Работает без JavaScript: это GET-форма. */
-export function FeedFilters({
-  filters,
-  cities,
-}: {
-  filters: Filters;
-  cities: string[];
-}) {
+export function FeedFilters({ filters }: { filters: Filters }) {
   const filtersOpen =
     Boolean(filters.city) ||
     filters.onlyFree ||
@@ -69,20 +64,12 @@ export function FeedFilters({
           <div className="grid gap-3 border-t border-line p-5 sm:grid-cols-2 lg:grid-cols-4">
             <label className="block text-sm font-medium">
               Город
-              <input
-                type="text"
+              <CityInput
                 name="city"
-                list="feed-cities"
                 defaultValue={filters.city}
-                maxLength={60}
                 placeholder="Любой"
                 className={`mt-1 ${inputClass}`}
               />
-              <datalist id="feed-cities">
-                {cities.map((city) => (
-                  <option key={city} value={city} />
-                ))}
-              </datalist>
             </label>
             <fieldset>
               <legend className="text-sm font-medium">Цена, ₽</legend>

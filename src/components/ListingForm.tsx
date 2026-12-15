@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CityInput } from "@/components/CityInput";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { categories } from "@/lib/categories";
 import {
@@ -51,7 +52,7 @@ export function ListingForm() {
           ).map(([value, label]) => (
             <label
               key={value}
-              className={`cursor-pointer rounded-lg border px-3 py-2.5 text-center text-sm font-semibold ${
+              className={`cursor-pointer rounded-full border px-3 py-2.5 text-center text-sm font-semibold ${
                 type === value
                   ? "border-brand bg-brand-soft text-brand-dark"
                   : "border-line bg-surface"
@@ -163,12 +164,10 @@ export function ListingForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Город
-          <input
+          <CityInput
             name="city"
-            type="text"
-            autoComplete="address-level2"
-            maxLength={60}
             defaultValue={values.city}
+            placeholder="Начните вводить"
             className={inputClass}
           />
           <FieldError errors={errors.city} />
@@ -190,7 +189,7 @@ export function ListingForm() {
       <button
         type="submit"
         disabled={pending || photosBusy}
-        className="rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+        className="rounded-full bg-brand px-5 py-3.5 text-base font-bold text-white hover:bg-brand-dark disabled:opacity-60"
       >
         {pending
           ? "Публикуем…"
