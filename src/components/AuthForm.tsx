@@ -80,6 +80,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <FieldError id="password-error" errors={errors.password} />
         </label>
 
+        {!isRegister && (
+          <Link
+            href="/forgot"
+            className="-mt-2 self-start text-sm font-medium text-brand"
+          >
+            Забыли пароль?
+          </Link>
+        )}
+
         {isRegister && (
           <div>
             <label className="flex items-start gap-2 text-sm">

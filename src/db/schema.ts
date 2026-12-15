@@ -27,6 +27,11 @@ export const listingStatus = pgEnum("listing_status", [
   "given",
 ]);
 
+export const emailCodePurpose = pgEnum("email_code_purpose", [
+  "verify",
+  "reset",
+]);
+
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** Всегда в нижнем регистре. */
@@ -36,10 +41,34 @@ export const users = pgTable("users", {
   city: text("city"),
   /** Когда пользователь дал согласие на обработку персональных данных. */
   consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+  /** Когда почта подтверждена кодом из письма. Пусто — ещё не подтверждена. */
+  emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
 });
+
+/**
+ * Одноразовые коды из писем: подтверждение почты и сброс пароля.
+ * На пользователя и назначение хранится один код, новый заменяет старый.
+ */
+export const emailCodes = pgTable(
+  "email_codes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    purpose: emailCodePurpose("purpose").notNull(),
+    /** HMAC кода, сам код не хранится. */
+    codeHash: text("code_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Сколько раз код вводили неверно. */
+    attempts: integer("attempts").notNull().default(0),
+    /** Когда отправлено письмо: по этому времени ограничиваем повторы. */
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.purpose] })],
+);
 
 export const listings = pgTable(
   "listings",
