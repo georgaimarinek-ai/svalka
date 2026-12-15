@@ -6,7 +6,10 @@ import { UserModeration } from "@/components/AdminControls";
 import { Icon } from "@/components/Icon";
 import { ListingGrid } from "@/components/ListingGrid";
 import { getCurrentUser } from "@/lib/auth/session";
+import { RatingLine, Stars } from "@/components/Stars";
 import { formatDate } from "@/lib/format";
+import { deleteReview } from "@/lib/reviews/actions";
+import { getUserRating, getUserReviews } from "@/lib/reviews/queries";
 import { getPublicUser, getUserListings } from "@/lib/listings/queries";
 
 export async function generateMetadata({
@@ -34,6 +37,10 @@ async function UserProfile({ params }: { params: Promise<{ id: string }> }) {
   const listings = user.blocked
     ? []
     : await getUserListings(user.id, { onlyActive: true });
+  const [rating, reviews] = await Promise.all([
+    getUserRating(user.id),
+    getUserReviews(user.id),
+  ]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -41,6 +48,9 @@ async function UserProfile({ params }: { params: Promise<{ id: string }> }) {
         <h1 className="text-2xl font-bold">{user.name}</h1>
         <p className="mt-1 text-sm text-muted">
           На Свалке с {formatDate(user.createdAt)}
+        </p>
+        <p className="mt-2 text-sm">
+          <RatingLine count={rating.count} average={rating.average} />
         </p>
         {user.blocked && (
           <p
@@ -66,6 +76,53 @@ async function UserProfile({ params }: { params: Promise<{ id: string }> }) {
           listings={listings}
           emptyText="У пользователя пока нет активных объявлений."
         />
+      </section>
+      <section>
+        <h2 className="mb-3 text-[21px] font-bold">Отзывы</h2>
+        {reviews.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-line bg-surface p-6 text-center text-sm text-muted">
+            Отзывов пока нет. Оставить отзыв можно в переписке после того,
+            как вещь продана или отдана.
+          </p>
+        ) : (
+          <ul className="flex flex-col gap-3">
+            {reviews.map((review) => (
+              <li key={review.id} className="rounded-xl bg-surface p-4 shadow-card">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <Link
+                    href={`/users/${review.authorId}`}
+                    className="text-[15px] font-semibold"
+                  >
+                    {review.authorName}
+                  </Link>
+                  <Stars rating={review.rating} />
+                  <span className="ml-auto text-xs text-muted">
+                    {formatDate(review.createdAt)}
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-muted">
+                  {review.listingTitle}
+                </p>
+                {review.body && (
+                  <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line">
+                    {review.body}
+                  </p>
+                )}
+                {viewer?.isAdmin && (
+                  <form action={deleteReview} className="mt-3">
+                    <input type="hidden" name="reviewId" value={review.id} />
+                    <button
+                      type="submit"
+                      className="rounded-full bg-page px-4 py-2 text-xs font-semibold hover:bg-line"
+                    >
+                      Удалить отзыв
+                    </button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
       {!isSelf && !user.blocked && (
         <p className="text-center">

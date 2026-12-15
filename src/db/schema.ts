@@ -228,3 +228,38 @@ export const reports = pgTable(
     ),
   ],
 );
+
+/** Отзыв одного участника сделки о другом. Один на пару и объявление. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Отзыв остаётся, даже если объявление удалено. */
+    listingId: uuid("listing_id").references(() => listings.id, {
+      onDelete: "set null",
+    }),
+    /** Название объявления на момент отзыва. */
+    listingTitle: text("listing_title").notNull(),
+    /** Оценка от 1 до 5. */
+    rating: integer("rating").notNull(),
+    body: text("body"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("reviews_author_target_listing_uq").on(
+      table.authorId,
+      table.targetId,
+      table.listingId,
+    ),
+    index("reviews_target_idx").on(table.targetId, table.createdAt),
+    check("reviews_rating_range", sql`${table.rating} between 1 and 5`),
+  ],
+);

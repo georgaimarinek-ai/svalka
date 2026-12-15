@@ -6,6 +6,8 @@ import { ListingModeration } from "@/components/AdminControls";
 import { OwnerActions, VisitorActions } from "@/components/ListingActions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Icon } from "@/components/Icon";
+import { RatingLine } from "@/components/Stars";
+import { getUserRating } from "@/lib/reviews/queries";
 import { defaultTint, getCategory } from "@/lib/categories";
 import { isFavorite } from "@/lib/favorites/queries";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -49,6 +51,7 @@ async function ListingDetails({
   const favorite =
     user && !isOwner ? await isFavorite(user.id, listing.id) : false;
 
+  const sellerRating = await getUserRating(listing.sellerId);
   const category = getCategory(listing.categorySlug);
   const isFree = listing.type === "free" || listing.price === null;
   const place = [listing.city, listing.district].filter(Boolean).join(", ");
@@ -183,6 +186,12 @@ async function ListingDetails({
             <span className="block text-xs text-muted">
               {isFree ? "Отдаёт" : "Продаёт"} · на Свалке с{" "}
               {formatDate(listing.sellerSince)}
+            </span>
+            <span className="mt-0.5 block text-xs">
+              <RatingLine
+                count={sellerRating.count}
+                average={sellerRating.average}
+              />
             </span>
           </span>
         </Link>
