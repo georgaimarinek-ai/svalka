@@ -26,7 +26,7 @@ export function ReviewForm({
       <input type="hidden" name="conversationId" value={conversationId} />
       <fieldset>
         <legend className="text-sm font-semibold">
-          Как прошла сделка с {targetName}?
+          Как прошла сделка? Оцените пользователя {targetName}
         </legend>
         <div className="mt-2 flex items-center gap-1">
           {ratingNames.map((name, index) => {

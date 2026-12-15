@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -9,6 +9,7 @@ import { listingPhotos, listings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { MAX_PHOTOS } from "@/lib/photos/limits";
 import { isUuid } from "./ids";
+import { LISTINGS_PER_DAY, LISTINGS_PER_HOUR } from "./limits";
 import {
   listingStatuses,
   type ListingStatus,
@@ -17,6 +18,8 @@ import {
 import { listingSchema } from "./validation";
 
 export type ListingFormState = {
+  /** Ошибка, не привязанная к полю: например, превышен лимит. */
+  message?: string;
   fieldErrors?: Record<string, string[] | undefined>;
   values?: Record<string, string>;
 };
@@ -61,7 +64,50 @@ export async function createListing(
     };
   }
 
-  const created = await getDb().transaction(async (tx) => {
+  // Защита от спама: лимит на частоту и запрет одинаковых объявлений.
+  const db = getDb();
+  const [recent] = await db
+    .select({
+      hour: sql<number>`count(*) filter (where ${listings.createdAt} > now() - interval '1 hour')::int`,
+      day: sql<number>`count(*)::int`,
+    })
+    .from(listings)
+    .where(
+      and(
+        eq(listings.userId, user.id),
+        gt(listings.createdAt, sql`now() - interval '1 day'`),
+      ),
+    );
+  if (recent.hour >= LISTINGS_PER_HOUR || recent.day >= LISTINGS_PER_DAY) {
+    return {
+      message:
+        recent.day >= LISTINGS_PER_DAY
+          ? `За сутки можно разместить не больше ${LISTINGS_PER_DAY} объявлений. Попробуйте завтра.`
+          : `За час можно разместить не больше ${LISTINGS_PER_HOUR} объявлений. Попробуйте позже.`,
+      values,
+    };
+  }
+  const [duplicate] = await db
+    .select({ id: listings.id })
+    .from(listings)
+    .where(
+      and(
+        eq(listings.userId, user.id),
+        inArray(listings.status, ["active", "reserved"]),
+        sql`lower(${listings.title}) = lower(${parsed.data.title})`,
+      ),
+    )
+    .limit(1);
+  if (duplicate) {
+    return {
+      fieldErrors: {
+        title: ["У вас уже есть открытое объявление с таким названием"],
+      },
+      values,
+    };
+  }
+
+  const created = await db.transaction(async (tx) => {
     const [listing] = await tx
       .insert(listings)
       .values({ ...parsed.data, userId: user.id })

@@ -24,20 +24,26 @@ export async function generateMetadata({
   return { title: visible ? listing.title : "Объявление" };
 }
 
-export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
+export default function ListingPage({
+  params,
+  searchParams,
+}: PageProps<"/listings/[id]">) {
   return (
     <Suspense fallback={<p className="text-sm text-muted">Загрузка…</p>}>
-      <ListingDetails params={params} />
+      <ListingDetails params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function ListingDetails({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: PageProps<"/listings/[id]">["searchParams"];
 }) {
   const { id } = await params;
+  const chatLimitHit = (await searchParams).limit === "chats";
   const listing = await getListing(id);
   if (!listing) notFound();
 
@@ -60,6 +66,14 @@ async function ListingDetails({
 
   return (
     <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2 sm:gap-6">
+      {chatLimitHit && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 p-4 text-sm text-red-800 sm:col-span-2"
+        >
+          Вы начали слишком много переписок за час. Попробуйте позже.
+        </p>
+      )}
       {restricted && (
         <div
           role="status"

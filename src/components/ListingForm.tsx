@@ -186,6 +186,12 @@ export function ListingForm() {
         </label>
       </div>
 
+      {state.message && (
+        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {state.message}
+        </p>
+      )}
+
       <button
         type="submit"
         disabled={pending || photosBusy}

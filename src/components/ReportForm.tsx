@@ -60,7 +60,7 @@ export function ReportForm({
               value={reason}
               required
               defaultChecked={state.values?.reason === reason}
-              className="mt-0.5 size-4 accent-brand"
+              className="mt-0.5 size-4 shrink-0 accent-brand"
             />
             <span>
               <span className="block text-sm font-semibold">
