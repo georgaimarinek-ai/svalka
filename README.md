@@ -58,6 +58,12 @@ npm run db:generate   # новая миграция после правки src/
 
 Секреты хранятся только в `.env.local` и в настройках Vercel, в репозиторий не попадают.
 
+## Деплой на Vercel
+
+- Репозиторий подключён к Vercel, каждая запись в `main` выкладывается сама.
+- Перед production-сборкой Vercel сам применяет миграции к базе (`npm run db:migrate`, см. `vercel.json`). Для preview-сборок миграции не запускаются.
+- В настройках проекта Vercel должны быть заданы `DATABASE_URL` (Neon, pooled), `AUTH_SECRET` и подключён Blob store.
+
 ## Структура
 
 - `src/app` — страницы (App Router)
