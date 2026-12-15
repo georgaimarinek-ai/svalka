@@ -87,18 +87,6 @@ export async function getFeed(
   };
 }
 
-/** Города, в которых есть активные объявления: подсказки для фильтра. */
-export async function getFeedCities(): Promise<string[]> {
-  const rows = await getDb()
-    .select({ city: listings.city, count: sql<number>`count(*)` })
-    .from(listings)
-    .where(eq(listings.status, "active"))
-    .groupBy(listings.city)
-    .orderBy(desc(sql`count(*)`))
-    .limit(100);
-  return rows.map((row) => row.city);
-}
-
 export async function getListing(id: string) {
   if (!isUuid(id)) return null;
   const [row] = await getDb()
