@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ListingModeration } from "@/components/AdminControls";
 import { OwnerActions, VisitorActions } from "@/components/ListingActions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Icon } from "@/components/Icon";
@@ -16,7 +17,9 @@ export async function generateMetadata({
 }: PageProps<"/listings/[id]">): Promise<Metadata> {
   const { id } = await params;
   const listing = await getListing(id);
-  return { title: listing?.title ?? "Объявление не найдено" };
+  // Название скрытого объявления не показываем даже в заголовке вкладки.
+  const visible = listing && !listing.hidden && !listing.sellerBlocked;
+  return { title: visible ? listing.title : "Объявление" };
 }
 
 export default function ListingPage({ params }: PageProps<"/listings/[id]">) {
@@ -38,6 +41,11 @@ async function ListingDetails({
 
   const user = await getCurrentUser();
   const isOwner = user?.id === listing.sellerId;
+  const isAdmin = Boolean(user?.isAdmin);
+  // Скрытое модератором или объявление заблокированного автора
+  // для посторонних не существует.
+  const restricted = listing.hidden || listing.sellerBlocked;
+  if (restricted && !isOwner && !isAdmin) notFound();
   const favorite =
     user && !isOwner ? await isFavorite(user.id, listing.id) : false;
 
@@ -49,6 +57,28 @@ async function ListingDetails({
 
   return (
     <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2 sm:gap-6">
+      {restricted && (
+        <div
+          role="status"
+          className="rounded-xl bg-red-50 p-4 text-sm text-red-800 sm:col-span-2"
+        >
+          <p className="font-semibold">
+            {listing.hidden
+              ? "Объявление скрыто модератором"
+              : "Автор объявления заблокирован"}
+          </p>
+          <p className="mt-0.5">
+            {listing.hiddenReason && `Причина: ${listing.hiddenReason}. `}
+            Другие пользователи его не видят.
+          </p>
+        </div>
+      )}
+      {isAdmin && (
+        <div className="rounded-xl bg-surface p-4 shadow-card sm:col-span-2">
+          <h2 className="mb-2 font-sans text-sm font-semibold">Модерация</h2>
+          <ListingModeration listingId={listing.id} hidden={listing.hidden} />
+        </div>
+      )}
       {listing.photos.length > 0 ? (
         <div>
           <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl [scrollbar-width:none]">
@@ -126,7 +156,7 @@ async function ListingDetails({
                 type={listing.type}
               />
             </div>
-          ) : (
+          ) : restricted ? null : (
             <VisitorActions
               listingId={listing.id}
               status={listing.status}
@@ -165,7 +195,7 @@ async function ListingDetails({
         </p>
       </div>
 
-      {!isOwner && (
+      {!isOwner && !restricted && (
         <p className="text-center sm:col-span-2">
           <Link
             href={user ? `/report?listing=${listing.id}` : "/login"}

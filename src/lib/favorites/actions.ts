@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { favorites, listings } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/listings/ids";
+import { publiclyVisible } from "@/lib/listings/queries";
 
 /** Добавляет объявление в избранное или убирает, если оно уже там. */
 export async function toggleFavorite(formData: FormData): Promise<void> {
@@ -28,7 +29,7 @@ export async function toggleFavorite(formData: FormData): Promise<void> {
     const [listing] = await db
       .select({ id: listings.id })
       .from(listings)
-      .where(eq(listings.id, listingId))
+      .where(and(eq(listings.id, listingId), publiclyVisible))
       .limit(1);
     if (!listing) return;
     await db

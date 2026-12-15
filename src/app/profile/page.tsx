@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ListingGrid } from "@/components/ListingGrid";
+import { getOpenReportCount } from "@/lib/admin/queries";
 import { logout } from "@/lib/auth/actions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getUserListings } from "@/lib/listings/queries";
@@ -21,6 +22,7 @@ async function Profile() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const listings = await getUserListings(user.id, { onlyActive: false });
+  const openReports = user.isAdmin ? await getOpenReportCount() : 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -44,6 +46,22 @@ async function Profile() {
           </button>
         </form>
       </section>
+
+      {user.isAdmin && (
+        <Link
+          href="/admin"
+          className="flex items-center gap-3 rounded-xl bg-surface p-4 shadow-card hover:shadow-md"
+        >
+          <span className="mr-auto text-[15px] font-semibold">Модерация</span>
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+              openReports > 0 ? "bg-brand text-white" : "bg-page text-muted"
+            }`}
+          >
+            {openReports > 0 ? `Жалоб: ${openReports}` : "Жалоб нет"}
+          </span>
+        </Link>
+      )}
 
       <section>
         <div className="mb-3 flex items-center gap-3">

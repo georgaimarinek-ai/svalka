@@ -37,7 +37,11 @@ export function ListingCard({ listing }: { listing: ListingSummary }) {
             Даром
           </span>
         )}
-        {listing.status !== "active" && (
+        {listing.hidden ? (
+          <span className="absolute right-2 bottom-2 rounded-full bg-red-700 px-2.5 py-1 text-[11.5px] font-semibold text-white">
+            Скрыто
+          </span>
+        ) : listing.status !== "active" && (
           <span className="absolute right-2 bottom-2 rounded-full bg-ink/85 px-2.5 py-1 text-[11.5px] font-semibold text-white">
             {statusLabels[listing.status]}
           </span>

@@ -45,6 +45,9 @@ export const users = pgTable("users", {
   city: text("city"),
   /** Когда пользователь дал согласие на обработку персональных данных. */
   consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+  /** Заполнено, если модератор заблокировал пользователя. */
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockedReason: text("blocked_reason"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -67,6 +70,9 @@ export const listings = pgTable(
     /** Цена в рублях. Только для типа «продам». */
     price: integer("price"),
     status: listingStatus("status").notNull().default("active"),
+    /** Заполнено, если модератор скрыл объявление. Автор снять не может. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenReason: text("hidden_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

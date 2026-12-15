@@ -1,8 +1,8 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, unlink, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 
 export type ImageKind = { ext: "jpg" | "png" | "webp"; contentType: string };
 
@@ -72,5 +72,27 @@ export async function readLocalPhoto(
     return kind ? { bytes, contentType: kind.contentType } : null;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Удаляет файлы фото из хранилища. Ошибки не пробрасывает: запись в базе
+ * уже удалена, а лишний файл никому не виден.
+ */
+export async function deletePhotos(urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  try {
+    if (process.env.BLOB_READ_WRITE_TOKEN) {
+      await del(urls.filter((url) => url.startsWith("https://")));
+      return;
+    }
+    if (!isLocalStorage()) return;
+    for (const url of urls) {
+      const pathname = url.replace(/^\/uploads\//, "");
+      if (!LOCAL_PATH_PATTERN.test(pathname)) continue;
+      await unlink(path.join(LOCAL_DIR, pathname)).catch(() => {});
+    }
+  } catch (error) {
+    console.error("Не удалось удалить фото из хранилища", error);
   }
 }
