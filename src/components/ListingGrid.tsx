@@ -35,7 +35,7 @@ export function ListingGridSkeleton({ count = 4 }: { count?: number }) {
       {Array.from({ length: count }, (_, index) => (
         <li
           key={index}
-          className="aspect-[3/4] animate-pulse rounded-xl border border-line bg-surface"
+          className="aspect-[3/4] animate-pulse rounded-xl bg-surface shadow-card"
         />
       ))}
     </ul>

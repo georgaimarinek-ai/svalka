@@ -50,9 +50,9 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
 
       <Link
         href={`/listings/${chat.listingId}`}
-        className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-brand"
+        className="flex items-center gap-3 rounded-xl bg-surface p-3 shadow-card hover:shadow-md"
       >
-        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-page text-xl">
+        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-page text-xl">
           {chat.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={chat.coverUrl} alt="" className="size-full object-cover" />
@@ -83,7 +83,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
               className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
                 message.fromMe
                   ? "self-end bg-brand-soft"
-                  : "self-start border border-line bg-surface"
+                  : "self-start bg-surface shadow-card"
               }`}
             >
               <p className="break-words whitespace-pre-line">{message.body}</p>
@@ -95,7 +95,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
         </ol>
       )}
 
-      <div className="sticky bottom-16 rounded-xl bg-page py-2 sm:bottom-0">
+      <div className="sticky bottom-[5.25rem] rounded-xl bg-page py-2 sm:bottom-0">
         <MessageForm conversationId={chat.id} />
       </div>
       <ChatLive conversationId={chat.id} messageCount={messages.length} />

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Сообщения" };
 export default function ChatsPage() {
   return (
     <div className="mx-auto max-w-2xl">
-      <h1 className="mb-3 text-xl font-bold">Сообщения</h1>
+      <h1 className="mb-3 text-2xl font-bold">Сообщения</h1>
       <Suspense fallback={<p className="text-sm text-muted">Загрузка…</p>}>
         <Chats />
       </Suspense>
@@ -39,9 +39,9 @@ async function Chats() {
         <li key={chat.id}>
           <Link
             href={`/chats/${chat.id}`}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3 hover:border-brand"
+            className="flex items-center gap-3 rounded-xl bg-surface p-3 shadow-card hover:shadow-md"
           >
-            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-page text-2xl">
+            <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-page text-2xl">
               {chat.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img

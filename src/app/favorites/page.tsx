@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Избранное" };
 export default function FavoritesPage() {
   return (
     <div>
-      <h1 className="mb-3 text-xl font-bold">Избранное</h1>
+      <h1 className="mb-3 text-2xl font-bold">Избранное</h1>
       <Suspense fallback={<ListingGridSkeleton />}>
         <Favorites />
       </Suspense>

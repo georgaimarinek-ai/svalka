@@ -29,14 +29,14 @@ async function UserProfile({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="rounded-xl border border-line bg-surface p-5">
-        <h1 className="text-xl font-bold">{user.name}</h1>
+      <section className="rounded-xl bg-surface shadow-card p-5">
+        <h1 className="text-2xl font-bold">{user.name}</h1>
         <p className="mt-1 text-sm text-muted">
           На Свалке с {formatDate(user.createdAt)}
         </p>
       </section>
       <section>
-        <h2 className="mb-3 text-lg font-bold">Объявления</h2>
+        <h2 className="mb-3 text-[21px] font-bold">Объявления</h2>
         <ListingGrid
           listings={listings}
           emptyText="У пользователя пока нет активных объявлений."

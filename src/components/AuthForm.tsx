@@ -25,8 +25,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const errors = state.fieldErrors ?? {};
 
   return (
-    <section className="mx-auto max-w-md rounded-xl border border-line bg-surface p-5">
-      <h1 className="text-xl font-bold">
+    <section className="mx-auto max-w-md rounded-xl bg-surface p-5 shadow-card">
+      <h1 className="text-2xl font-bold">
         {isRegister ? "Регистрация" : "Вход"}
       </h1>
 
@@ -104,7 +104,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg bg-brand px-4 py-3 text-base font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+          className="rounded-full bg-brand px-5 py-3.5 text-base font-bold text-white hover:bg-brand-dark disabled:opacity-60"
         >
           {pending
             ? "Подождите…"

@@ -13,19 +13,25 @@ import { getFeed } from "@/lib/listings/queries";
 export default function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <div className="flex flex-col gap-5">
-      <section className="rounded-xl bg-brand-soft p-5">
-        <h1 className="text-2xl font-bold">
-          Отдайте ненужное даром или продайте недорого
+      <section className="relative overflow-hidden rounded-2xl bg-brand p-6 text-white sm:p-9">
+        <h1 className="max-w-[16rem] text-[27px] leading-[1.12] font-semibold sm:max-w-lg sm:text-[40px]">
+          Вещам — <em>вторую жизнь</em>
         </h1>
-        <p className="mt-2 text-sm text-ink/80">
-          Размещение объявлений бесплатное для всех.
+        <p className="mt-2 max-w-[14rem] text-sm text-white/90 sm:max-w-sm sm:text-base">
+          Отдайте ненужное даром или продайте недорого. Бесплатно для всех.
         </p>
         <Link
           href="/listings/new"
-          className="mt-4 inline-block rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark"
+          className="relative z-10 mt-4 inline-block rounded-full bg-page px-5 py-3 text-sm font-bold text-ink hover:bg-white"
         >
           Разместить объявление
         </Link>
+        <span
+          aria-hidden
+          className="pointer-events-none absolute -right-3 -bottom-5 -rotate-6 text-[104px] leading-none select-none sm:right-8 sm:-bottom-6 sm:text-[160px]"
+        >
+          📦
+        </span>
       </section>
 
       <Suspense fallback={<ListingGridSkeleton />}>
@@ -48,7 +54,7 @@ async function Feed({
     <>
       <FeedFilters filters={filters} />
       <section aria-labelledby="feed-title">
-        <h2 id="feed-title" className="text-lg font-bold">
+        <h2 id="feed-title" className="text-[21px] font-bold">
           {filtered ? "Найденные объявления" : "Свежие объявления"}
         </h2>
         <div className="mt-3">
@@ -69,7 +75,7 @@ async function Feed({
             {filters.page > 1 && (
               <Link
                 href={feedHref(filters, { page: filters.page - 1 })}
-                className="rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-brand"
+                className="rounded-full bg-surface px-5 py-2.5 shadow-card hover:shadow-md"
               >
                 ← Назад
               </Link>
@@ -78,7 +84,7 @@ async function Feed({
             {hasMore && (
               <Link
                 href={feedHref(filters, { page: filters.page + 1 })}
-                className="rounded-lg border border-line bg-surface px-4 py-2.5 hover:border-brand"
+                className="rounded-full bg-surface px-5 py-2.5 shadow-card hover:shadow-md"
               >
                 Дальше →
               </Link>
