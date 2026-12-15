@@ -24,9 +24,9 @@ async function Profile() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex flex-wrap items-start gap-3 rounded-xl border border-line bg-surface p-5">
+      <section className="flex flex-wrap items-start gap-3 rounded-xl bg-surface shadow-card p-5">
         <div className="mr-auto">
-          <h1 className="text-xl font-bold">{user.name}</h1>
+          <h1 className="text-2xl font-bold">{user.name}</h1>
           <p className="mt-1 text-sm text-muted">{user.email}</p>
           <Link
             href={`/users/${user.id}`}
@@ -38,7 +38,7 @@ async function Profile() {
         <form action={logout}>
           <button
             type="submit"
-            className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium hover:bg-page"
+            className="rounded-full bg-page px-5 py-2.5 text-sm font-semibold hover:bg-line"
           >
             Выйти
           </button>
@@ -47,10 +47,10 @@ async function Profile() {
 
       <section>
         <div className="mb-3 flex items-center gap-3">
-          <h2 className="mr-auto text-lg font-bold">Мои объявления</h2>
+          <h2 className="mr-auto text-[21px] font-bold">Мои объявления</h2>
           <Link
             href="/listings/new"
-            className="rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
+            className="rounded-full bg-brand px-3 py-2 text-sm font-semibold text-white hover:bg-brand-dark"
           >
             Разместить
           </Link>

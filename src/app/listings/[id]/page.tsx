@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { OwnerActions, VisitorActions } from "@/components/ListingActions";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getCategory } from "@/lib/categories";
+import { Icon } from "@/components/Icon";
+import { defaultTint, getCategory } from "@/lib/categories";
 import { isFavorite } from "@/lib/favorites/queries";
 import { formatDate, formatPrice } from "@/lib/format";
 import { getListing } from "@/lib/listings/queries";
@@ -44,15 +45,18 @@ async function ListingDetails({
   const isFree = listing.type === "free" || listing.price === null;
   const place = [listing.city, listing.district].filter(Boolean).join(", ");
 
+  const tint = category?.tint ?? defaultTint;
+
   return (
-    <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2">
+    <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2 sm:gap-6">
       {listing.photos.length > 0 ? (
         <div>
-          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-xl">
+          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl [scrollbar-width:none]">
             {listing.photos.map((photo, index) => (
               <li
                 key={photo.id}
-                className="aspect-square w-full shrink-0 snap-center overflow-hidden rounded-xl border border-line bg-surface"
+                className="aspect-square w-full shrink-0 snap-center overflow-hidden rounded-2xl"
+                style={{ background: tint }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -65,51 +69,63 @@ async function ListingDetails({
             ))}
           </ul>
           {listing.photos.length > 1 && (
-            <p className="mt-1 text-center text-xs text-muted">
+            <p className="mt-1.5 text-center text-xs text-muted">
               {listing.photos.length} фото, листайте вбок
             </p>
           )}
         </div>
       ) : (
-        <div className="flex aspect-square items-center justify-center rounded-xl border border-line bg-surface text-8xl">
+        <div
+          className="flex aspect-square items-center justify-center rounded-2xl text-9xl"
+          style={{ background: tint }}
+        >
           <span aria-hidden>{category?.icon ?? "📦"}</span>
         </div>
       )}
 
       <div className="flex flex-col gap-4">
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div className="px-1 pt-1">
           {listing.status !== "active" && (
-            <p className="mb-2 inline-block rounded-md bg-ink/80 px-2 py-0.5 text-xs font-semibold text-white">
+            <p className="mb-2 inline-block rounded-full bg-ink/85 px-3 py-1 text-xs font-semibold text-white">
               {statusLabels[listing.status]}
             </p>
           )}
-          <p className="text-2xl font-bold">
+          <p className="font-display text-[32px] leading-tight font-bold">
             {isFree ? (
-              <span className="text-brand">Даром</span>
+              <span className="text-free">Даром</span>
             ) : (
               formatPrice(listing.price!)
             )}
           </p>
-          <h1 className="mt-1 text-xl font-semibold">{listing.title}</h1>
-          <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
-            <dt className="text-muted">Категория</dt>
-            <dd>{category?.name ?? "Другое"}</dd>
-            <dt className="text-muted">Состояние</dt>
-            <dd>{conditionLabels[listing.condition]}</dd>
-            <dt className="text-muted">Где</dt>
-            <dd>{place}</dd>
-            <dt className="text-muted">Размещено</dt>
-            <dd>{formatDate(listing.createdAt)}</dd>
-          </dl>
+          <h1 className="mt-0.5 font-sans text-xl font-semibold tracking-normal">
+            {listing.title}
+          </h1>
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-muted">
+            <Icon name="pin" size={15} className="shrink-0" />
+            <span>
+              {place} · {formatDate(listing.createdAt)}
+            </span>
+          </p>
+          <ul className="mt-3.5 flex flex-wrap gap-2 text-[12.5px] font-semibold">
+            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card">
+              <span aria-hidden>{category?.icon ?? "📦"}</span>{" "}
+              {category?.name ?? "Другое"}
+            </li>
+            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card">
+              Состояние: {conditionLabels[listing.condition].toLowerCase()}
+            </li>
+          </ul>
         </div>
 
-        <div className="rounded-xl border border-line bg-surface p-5">
+        <div>
           {isOwner ? (
-            <OwnerActions
-              listingId={listing.id}
-              status={listing.status}
-              type={listing.type}
-            />
+            <div className="rounded-xl bg-surface p-5 shadow-card">
+              <OwnerActions
+                listingId={listing.id}
+                status={listing.status}
+                type={listing.type}
+              />
+            </div>
           ) : (
             <VisitorActions
               listingId={listing.id}
@@ -120,25 +136,31 @@ async function ListingDetails({
           )}
         </div>
 
-        <div className="rounded-xl border border-line bg-surface p-5">
-          <h2 className="text-sm font-medium text-muted">
-            {isFree ? "Отдаёт" : "Продаёт"}
-          </h2>
-          <Link
-            href={`/users/${listing.sellerId}`}
-            className="mt-1 block text-base font-semibold text-brand"
+        <Link
+          href={`/users/${listing.sellerId}`}
+          className="flex items-center gap-3 rounded-xl bg-surface p-4 shadow-card hover:shadow-md"
+        >
+          <span
+            aria-hidden
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand"
           >
-            {listing.sellerName}
-          </Link>
-          <p className="text-xs text-muted">
-            На Свалке с {formatDate(listing.sellerSince)}
-          </p>
-        </div>
+            {listing.sellerName.trim().charAt(0).toUpperCase() || "?"}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-semibold">
+              {listing.sellerName}
+            </span>
+            <span className="block text-xs text-muted">
+              {isFree ? "Отдаёт" : "Продаёт"} · на Свалке с{" "}
+              {formatDate(listing.sellerSince)}
+            </span>
+          </span>
+        </Link>
       </div>
 
-      <div className="rounded-xl border border-line bg-surface p-5 sm:col-span-2">
-        <h2 className="text-base font-bold">Описание</h2>
-        <p className="mt-2 text-sm break-words whitespace-pre-line">
+      <div className="rounded-xl bg-surface p-5 shadow-card sm:col-span-2">
+        <h2 className="text-[17px] font-bold">Описание</h2>
+        <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line">
           {listing.description}
         </p>
       </div>

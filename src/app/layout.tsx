@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Golos_Text } from "next/font/google";
+import { Golos_Text, Lora } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import { Header } from "@/components/Header";
 import { UnreadBadge } from "@/components/UnreadBadge";
@@ -9,6 +9,13 @@ import "./globals.css";
 const golos = Golos_Text({
   variable: "--font-golos",
   subsets: ["cyrillic", "latin"],
+});
+
+const lora = Lora({
+  variable: "--font-lora",
+  subsets: ["cyrillic", "latin"],
+  weight: ["600", "700"],
+  style: ["normal", "italic"],
 });
 
 export const metadata: Metadata = {
@@ -23,15 +30,15 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#15803d",
+  themeColor: "#faf3e7",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ru" className={`${golos.variable} h-full antialiased`}>
+    <html lang="ru" className={`${golos.variable} ${lora.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <Header />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-4 pb-24 sm:pb-10">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-2 pb-28 sm:pt-4 sm:pb-10">
           {children}
         </main>
         <BottomNav

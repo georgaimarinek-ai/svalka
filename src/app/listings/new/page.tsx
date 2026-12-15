@@ -8,8 +8,8 @@ export const metadata: Metadata = { title: "Новое объявление" };
 
 export default function NewListingPage() {
   return (
-    <section className="mx-auto max-w-xl rounded-xl border border-line bg-surface p-5">
-      <h1 className="text-xl font-bold">Новое объявление</h1>
+    <section className="mx-auto max-w-xl rounded-xl bg-surface shadow-card p-5">
+      <h1 className="text-2xl font-bold">Новое объявление</h1>
       <p className="mt-1 mb-4 text-sm text-muted">
         Размещение бесплатное.
       </p>

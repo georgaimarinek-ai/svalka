@@ -43,7 +43,7 @@ export function MessageForm({ conversationId }: { conversationId: string }) {
         <button
           type="submit"
           disabled={pending}
-          className="shrink-0 rounded-lg bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
+          className="shrink-0 rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
         >
           {pending ? "…" : "Отправить"}
         </button>
