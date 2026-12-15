@@ -22,6 +22,27 @@
       "when": 1797287544060,
       "tag": "0002_furry_stryfe",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797330395328,
+      "tag": "0003_absurd_gertrude_yorkes",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797330458554,
+      "tag": "0004_yummy_manta",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797330710953,
+      "tag": "0005_spicy_owl",
+      "breakpoints": true
     }
   ]
 }

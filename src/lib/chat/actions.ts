@@ -7,7 +7,12 @@ import { getDb } from "@/db";
 import { conversations, listings, messages } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth/session";
 import { isUuid } from "@/lib/listings/ids";
-import { MAX_MESSAGE_LENGTH, MESSAGES_PER_MINUTE } from "./limits";
+import { publiclyVisible } from "@/lib/listings/queries";
+import {
+  CONVERSATIONS_PER_HOUR,
+  MAX_MESSAGE_LENGTH,
+  MESSAGES_PER_MINUTE,
+} from "./limits";
 
 /** Открывает переписку с автором объявления, при необходимости создаёт её. */
 export async function startConversation(formData: FormData): Promise<void> {
@@ -21,25 +26,45 @@ export async function startConversation(formData: FormData): Promise<void> {
   const [listing] = await db
     .select({ id: listings.id, sellerId: listings.userId })
     .from(listings)
-    .where(eq(listings.id, listingId))
+    .where(and(eq(listings.id, listingId), publiclyVisible))
     .limit(1);
   // Самому себе писать нельзя.
   if (!listing || listing.sellerId === user.id) return;
 
-  await db
-    .insert(conversations)
-    .values({ listingId, buyerId: user.id, sellerId: listing.sellerId })
-    .onConflictDoNothing();
-  const [conversation] = await db
+  const mine = and(
+    eq(conversations.listingId, listingId),
+    eq(conversations.buyerId, user.id),
+  );
+  let [conversation] = await db
     .select({ id: conversations.id })
     .from(conversations)
-    .where(
-      and(
-        eq(conversations.listingId, listingId),
-        eq(conversations.buyerId, user.id),
-      ),
-    )
+    .where(mine)
     .limit(1);
+
+  if (!conversation) {
+    // Защита от рассылок: лимит на новые переписки.
+    const [{ recent }] = await db
+      .select({ recent: sql<number>`count(*)::int` })
+      .from(conversations)
+      .where(
+        and(
+          eq(conversations.buyerId, user.id),
+          gt(conversations.createdAt, sql`now() - interval '1 hour'`),
+        ),
+      );
+    if (recent >= CONVERSATIONS_PER_HOUR) {
+      redirect(`/listings/${listingId}?limit=chats`);
+    }
+    await db
+      .insert(conversations)
+      .values({ listingId, buyerId: user.id, sellerId: listing.sellerId })
+      .onConflictDoNothing();
+    [conversation] = await db
+      .select({ id: conversations.id })
+      .from(conversations)
+      .where(mine)
+      .limit(1);
+  }
   if (!conversation) return;
   redirect(`/chats/${conversation.id}`);
 }

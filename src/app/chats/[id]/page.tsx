@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { ChatLive } from "@/components/ChatLive";
 import { LocalTime } from "@/components/LocalTime";
 import { MessageForm } from "@/components/MessageForm";
+import { ReviewForm } from "@/components/ReviewForm";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getConversation, getMessages } from "@/lib/chat/queries";
 import { formatPrice } from "@/lib/format";
+import { getReviewDeal } from "@/lib/reviews/queries";
 import { statusLabels } from "@/lib/listings/types";
 
 export const metadata: Metadata = { title: "Переписка" };
@@ -28,6 +30,7 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
   const chat = await getConversation(id, user.id);
   if (!chat) notFound();
   const messages = await getMessages(chat.id, user.id);
+  const deal = await getReviewDeal(chat.id, user.id);
 
   const price =
     chat.listingType === "free" || chat.listingPrice === null
@@ -93,6 +96,25 @@ async function Chat({ params }: { params: Promise<{ id: string }> }) {
             </li>
           ))}
         </ol>
+      )}
+
+      {deal && (
+        <div className="rounded-xl bg-surface p-4 shadow-card">
+          {deal.reviewed ? (
+            <p className="text-sm text-muted">
+              Вы оставили отзыв по этой сделке. Он виден в{" "}
+              <Link
+                href={`/users/${chat.otherId}`}
+                className="font-medium text-brand"
+              >
+                профиле {chat.otherName}
+              </Link>
+              .
+            </p>
+          ) : (
+            <ReviewForm conversationId={chat.id} targetName={chat.otherName} />
+          )}
+        </div>
       )}
 
       <div className="sticky bottom-[5.25rem] rounded-xl bg-page py-2 sm:bottom-0">

@@ -1,4 +1,5 @@
 import {
+  check,
   index,
   integer,
   pgEnum,
@@ -27,6 +28,14 @@ export const listingStatus = pgEnum("listing_status", [
   "given",
 ]);
 
+export const reportReason = pgEnum("report_reason", [
+  "prohibited",
+  "fraud",
+  "junk",
+  "spam",
+  "other",
+]);
+
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   /** Всегда в нижнем регистре. */
@@ -36,6 +45,9 @@ export const users = pgTable("users", {
   city: text("city"),
   /** Когда пользователь дал согласие на обработку персональных данных. */
   consentAt: timestamp("consent_at", { withTimezone: true }).notNull(),
+  /** Заполнено, если модератор заблокировал пользователя. */
+  blockedAt: timestamp("blocked_at", { withTimezone: true }),
+  blockedReason: text("blocked_reason"),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -58,6 +70,9 @@ export const listings = pgTable(
     /** Цена в рублях. Только для типа «продам». */
     price: integer("price"),
     status: listingStatus("status").notNull().default("active"),
+    /** Заполнено, если модератор скрыл объявление. Автор снять не может. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenReason: text("hidden_reason"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -177,5 +192,74 @@ export const messages = pgTable(
   },
   (table) => [
     index("messages_conversation_idx").on(table.conversationId, table.createdAt),
+  ],
+);
+
+/** Жалоба на объявление или на пользователя: заполнено ровно одно из двух. */
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id").references(() => listings.id, {
+      onDelete: "cascade",
+    }),
+    targetUserId: uuid("target_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    reason: reportReason("reason").notNull(),
+    comment: text("comment"),
+    /** Пусто, пока модератор не разобрал жалобу. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("reports_open_idx").on(table.resolvedAt, table.createdAt),
+    index("reports_reporter_idx").on(table.reporterId, table.createdAt),
+    index("reports_listing_idx").on(table.listingId),
+    index("reports_target_user_idx").on(table.targetUserId),
+    check(
+      "reports_one_target",
+      sql`(${table.listingId} is null) <> (${table.targetUserId} is null)`,
+    ),
+  ],
+);
+
+/** Отзыв одного участника сделки о другом. Один на пару и объявление. */
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    targetId: uuid("target_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Отзыв остаётся, даже если объявление удалено. */
+    listingId: uuid("listing_id").references(() => listings.id, {
+      onDelete: "set null",
+    }),
+    /** Название объявления на момент отзыва. */
+    listingTitle: text("listing_title").notNull(),
+    /** Оценка от 1 до 5. */
+    rating: integer("rating").notNull(),
+    body: text("body"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    unique("reviews_author_target_listing_uq").on(
+      table.authorId,
+      table.targetId,
+      table.listingId,
+    ),
+    index("reviews_target_idx").on(table.targetId, table.createdAt),
+    check("reviews_rating_range", sql`${table.rating} between 1 and 5`),
   ],
 );

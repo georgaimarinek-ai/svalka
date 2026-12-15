@@ -15,6 +15,7 @@ export const summaryColumns = {
   type: listings.type,
   price: listings.price,
   status: listings.status,
+  hidden: sql<boolean>`"listings"."hidden_at" is not null`,
   createdAt: listings.createdAt,
   // Имена таблиц заданы явно: Drizzle не подставляет их в sql-шаблон,
   // и "id" внутри подзапроса иначе относился бы к listing_photos.
@@ -24,6 +25,18 @@ export const summaryColumns = {
     order by p.position limit 1
   )`,
 };
+
+/**
+ * Объявление видно всем: не скрыто модератором и автор не заблокирован.
+ * Имена таблиц заданы явно, условие годится для любого запроса по listings.
+ */
+export const publiclyVisible = sql`(
+  "listings"."hidden_at" is null
+  and not exists (
+    select 1 from users bu
+    where bu.id = "listings"."user_id" and bu.blocked_at is not null
+  )
+)`;
 
 /** Экранирует спецсимволы LIKE, чтобы «%» и «_» искались как обычные знаки. */
 function escapeLike(value: string): string {
@@ -37,7 +50,7 @@ const effectivePrice = sql<number>`coalesce("listings"."price", 0)`;
 export async function getFeed(
   filters: FeedFilters,
 ): Promise<{ listings: ListingSummary[]; hasMore: boolean }> {
-  const conditions: SQL[] = [eq(listings.status, "active")];
+  const conditions: SQL[] = [eq(listings.status, "active"), publiclyVisible];
 
   if (filters.q) {
     // Полнотекстовый поиск понимает словоформы («велосипеды» найдёт
@@ -97,6 +110,8 @@ export async function getListing(id: string) {
       sellerId: users.id,
       sellerName: users.name,
       sellerSince: users.createdAt,
+      sellerBlocked: sql<boolean>`${users.blockedAt} is not null`,
+      hiddenReason: listings.hiddenReason,
     })
     .from(listings)
     .innerJoin(users, eq(listings.userId, users.id))
@@ -123,7 +138,11 @@ export async function getUserListings(
     .from(listings)
     .where(
       onlyActive
-        ? and(eq(listings.userId, userId), eq(listings.status, "active"))
+        ? and(
+            eq(listings.userId, userId),
+            eq(listings.status, "active"),
+            publiclyVisible,
+          )
         : eq(listings.userId, userId),
     )
     .orderBy(desc(listings.createdAt))
@@ -134,7 +153,13 @@ export async function getUserListings(
 export async function getPublicUser(id: string) {
   if (!isUuid(id)) return null;
   const [row] = await getDb()
-    .select({ id: users.id, name: users.name, createdAt: users.createdAt })
+    .select({
+      id: users.id,
+      name: users.name,
+      createdAt: users.createdAt,
+      blocked: sql<boolean>`${users.blockedAt} is not null`,
+      blockedReason: users.blockedReason,
+    })
     .from(users)
     .where(eq(users.id, id))
     .limit(1);
