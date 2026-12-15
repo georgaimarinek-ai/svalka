@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CityInput } from "@/components/CityInput";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { categories } from "@/lib/categories";
 import {
@@ -163,12 +164,10 @@ export function ListingForm() {
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block text-sm font-medium">
           Город
-          <input
+          <CityInput
             name="city"
-            type="text"
-            autoComplete="address-level2"
-            maxLength={60}
             defaultValue={values.city}
+            placeholder="Начните вводить"
             className={inputClass}
           />
           <FieldError errors={errors.city} />
