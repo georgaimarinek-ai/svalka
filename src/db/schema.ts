@@ -1,4 +1,5 @@
 import {
+  check,
   index,
   integer,
   pgEnum,
@@ -25,6 +26,14 @@ export const listingStatus = pgEnum("listing_status", [
   "reserved",
   "sold",
   "given",
+]);
+
+export const reportReason = pgEnum("report_reason", [
+  "prohibited",
+  "fraud",
+  "junk",
+  "spam",
+  "other",
 ]);
 
 export const users = pgTable("users", {
@@ -177,5 +186,39 @@ export const messages = pgTable(
   },
   (table) => [
     index("messages_conversation_idx").on(table.conversationId, table.createdAt),
+  ],
+);
+
+/** Жалоба на объявление или на пользователя: заполнено ровно одно из двух. */
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    reporterId: uuid("reporter_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: uuid("listing_id").references(() => listings.id, {
+      onDelete: "cascade",
+    }),
+    targetUserId: uuid("target_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    reason: reportReason("reason").notNull(),
+    comment: text("comment"),
+    /** Пусто, пока модератор не разобрал жалобу. */
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("reports_open_idx").on(table.resolvedAt, table.createdAt),
+    index("reports_reporter_idx").on(table.reporterId, table.createdAt),
+    index("reports_listing_idx").on(table.listingId),
+    index("reports_target_user_idx").on(table.targetUserId),
+    check(
+      "reports_one_target",
+      sql`(${table.listingId} is null) <> (${table.targetUserId} is null)`,
+    ),
   ],
 );

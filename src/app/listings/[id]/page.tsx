@@ -164,6 +164,18 @@ async function ListingDetails({
           {listing.description}
         </p>
       </div>
+
+      {!isOwner && (
+        <p className="text-center sm:col-span-2">
+          <Link
+            href={user ? `/report?listing=${listing.id}` : "/login"}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-muted hover:text-ink"
+          >
+            <Icon name="flag" size={15} />
+            Пожаловаться на объявление
+          </Link>
+        </p>
+      )}
     </article>
   );
 }
