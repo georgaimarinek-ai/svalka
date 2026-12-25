@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { z } from "zod";
 import { signIn, signOut } from "@/auth";
 import { getDb } from "@/db";
@@ -31,6 +31,13 @@ export async function login(
   try {
     await signIn("credentials", { ...parsed.data, redirectTo: AFTER_LOGIN });
   } catch (error) {
+    if (error instanceof CredentialsSignin && error.code === "blocked") {
+      return {
+        message:
+          "Аккаунт заблокирован за нарушение правил площадки. Вход недоступен.",
+        values,
+      };
+    }
     if (error instanceof AuthError) {
       return { message: "Неверный email или пароль", values };
     }

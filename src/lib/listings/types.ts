@@ -32,6 +32,8 @@ export type ListingSummary = {
   /** Цена в рублях. Только для типа «продам». */
   price: number | null;
   status: ListingStatus;
+  /** Скрыто модератором: видят только автор и модератор. */
+  hidden: boolean;
   createdAt: Date;
   /** Адрес первого фото или null, если фото нет. */
   coverUrl: string | null;

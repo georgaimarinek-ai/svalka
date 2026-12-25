@@ -1,11 +1,16 @@
 import "server-only";
 import { eq } from "drizzle-orm";
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { verifyPassword } from "@/lib/auth/password";
 import { loginSchema } from "@/lib/auth/validation";
+
+/** Пароль верный, но пользователь заблокирован модератором. */
+class BlockedError extends CredentialsSignin {
+  code = "blocked";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -29,6 +34,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           user.passwordHash,
         );
         if (!valid) return null;
+        if (user.blockedAt) throw new BlockedError();
 
         return { id: user.id, email: user.email, name: user.name };
       },

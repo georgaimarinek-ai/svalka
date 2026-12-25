@@ -3,7 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { favorites, listings } from "@/db/schema";
 import { isUuid } from "@/lib/listings/ids";
-import { summaryColumns } from "@/lib/listings/queries";
+import { publiclyVisible, summaryColumns } from "@/lib/listings/queries";
 import type { ListingSummary } from "@/lib/listings/types";
 
 export async function isFavorite(
@@ -21,13 +21,13 @@ export async function isFavorite(
   return Boolean(row);
 }
 
-/** Избранное пользователя, недавно добавленные сверху. Любого статуса. */
+/** Избранное пользователя, недавно добавленные сверху. Любого статуса, кроме скрытых. */
 export async function getFavorites(userId: string): Promise<ListingSummary[]> {
   return getDb()
     .select(summaryColumns)
     .from(favorites)
     .innerJoin(listings, eq(favorites.listingId, listings.id))
-    .where(eq(favorites.userId, userId))
+    .where(and(eq(favorites.userId, userId), publiclyVisible))
     .orderBy(desc(favorites.createdAt))
     .limit(200);
 }

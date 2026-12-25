@@ -25,6 +25,10 @@ const paths = {
       <circle cx="12" cy="9.500" r="2.500" />
     </>
   ),
+  flag: <path d="M5 21V4h11l-1.500 4 1.500 4H5" />,
+  star: (
+    <path d="m12 3.500 2.600 5.300 5.900.900-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.500 9.700l5.900-.900z" />
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof paths;
