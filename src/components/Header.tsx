@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { Logo } from "@/components/Logo";
 import { UnreadBadge } from "@/components/UnreadBadge";
 import { getCurrentUser } from "@/lib/auth/session";
 
@@ -10,11 +11,8 @@ export function Header() {
   return (
     <header className="sticky top-0 z-20 bg-page/95 backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-5xl items-center gap-2 px-4">
-        <Link
-          href="/"
-          className="mr-auto font-display text-[26px] leading-none font-bold tracking-tight"
-        >
-          Свалка<span className="text-brand">.</span>
+        <Link href="/" className="mr-auto">
+          <Logo />
         </Link>
         <Link href="/favorites" className={`${linkClass} hidden sm:block`}>
           Избранное
