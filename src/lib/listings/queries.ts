@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ne, sql, type SQL } from "drizzle-orm";
 import { getDb } from "@/db";
 import { listingPhotos, listings, users } from "@/db/schema";
 import { FEED_PAGE_SIZE, type FeedFilters } from "./filters";
@@ -71,6 +71,9 @@ export async function getFeed(
     conditions.push(sql`"listings"."city" ilike ${escapeLike(filters.city)}`);
   }
   if (filters.onlyFree) conditions.push(eq(listings.type, "free"));
+  if (filters.condition) {
+    conditions.push(eq(listings.condition, filters.condition));
+  }
   if (filters.minPrice !== null) {
     conditions.push(sql`${effectivePrice} >= ${filters.minPrice}`);
   }
@@ -125,6 +128,29 @@ export async function getListing(id: string) {
     .where(eq(listingPhotos.listingId, row.id))
     .orderBy(asc(listingPhotos.position));
   return { ...row, photos };
+}
+
+/** Похожие: активные из той же категории, сначала из того же города. */
+export async function getSimilarListings(
+  listing: { id: string; categorySlug: string; city: string },
+  limit = 4,
+): Promise<ListingSummary[]> {
+  return getDb()
+    .select(summaryColumns)
+    .from(listings)
+    .where(
+      and(
+        eq(listings.categorySlug, listing.categorySlug),
+        eq(listings.status, "active"),
+        ne(listings.id, listing.id),
+        publiclyVisible,
+      ),
+    )
+    .orderBy(
+      desc(sql`"listings"."city" ilike ${escapeLike(listing.city)}`),
+      desc(listings.createdAt),
+    )
+    .limit(limit);
 }
 
 /** Объявления пользователя. Чужим показываем только активные. */
