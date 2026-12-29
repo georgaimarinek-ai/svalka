@@ -26,7 +26,7 @@ export function VisitorActions({
   return (
     <div className="flex items-center gap-2.5">
       {closed ? (
-        <p className="flex h-14 flex-1 items-center justify-center rounded-full bg-surface px-5 text-sm text-muted shadow-card">
+        <p className="flex h-14 flex-1 items-center justify-center rounded-full bg-surface px-5 text-sm text-muted shadow-card lg:bg-page lg:shadow-none">
           Объявление закрыто
         </p>
       ) : loggedIn ? (
@@ -48,7 +48,7 @@ export function VisitorActions({
           aria-pressed={favorite}
           aria-label={favorite ? "Убрать из избранного" : "Добавить в избранное"}
           title={favorite ? "В избранном" : "В избранное"}
-          className={`flex size-14 items-center justify-center rounded-full bg-surface shadow-card hover:shadow-md ${
+          className={`flex size-14 items-center justify-center rounded-full bg-surface shadow-card hover:shadow-md lg:bg-page lg:shadow-none lg:hover:bg-line lg:hover:shadow-none ${
             favorite ? "text-brand" : ""
           }`}
         >

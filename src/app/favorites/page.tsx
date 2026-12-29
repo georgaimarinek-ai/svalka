@@ -25,6 +25,7 @@ async function Favorites() {
   return (
     <ListingGrid
       listings={listings}
+      favoriteIds={new Set(listings.map((listing) => listing.id))}
       emptyText="Здесь будут объявления, которые вы отметили сердечком."
     />
   );

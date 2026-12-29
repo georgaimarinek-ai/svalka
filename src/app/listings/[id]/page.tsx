@@ -3,15 +3,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ListingModeration } from "@/components/AdminControls";
+import { Gallery } from "@/components/Gallery";
+import { ListingGrid } from "@/components/ListingGrid";
 import { OwnerActions, VisitorActions } from "@/components/ListingActions";
 import { getCurrentUser } from "@/lib/auth/session";
 import { Icon } from "@/components/Icon";
 import { RatingLine } from "@/components/Stars";
 import { getUserRating } from "@/lib/reviews/queries";
 import { defaultTint, getCategory } from "@/lib/categories";
-import { isFavorite } from "@/lib/favorites/queries";
+import { getFavoriteIds, isFavorite } from "@/lib/favorites/queries";
 import { formatDate, formatPrice } from "@/lib/format";
-import { getListing } from "@/lib/listings/queries";
+import { feedHref, parseFeedFilters } from "@/lib/listings/filters";
+import { getListing, getSimilarListings } from "@/lib/listings/queries";
 import { conditionLabels, statusLabels } from "@/lib/listings/types";
 
 export async function generateMetadata({
@@ -64,8 +67,49 @@ async function ListingDetails({
 
   const tint = category?.tint ?? defaultTint;
 
+  const similar = restricted ? [] : await getSimilarListings(listing);
+  const similarFavorites = user
+    ? await getFavoriteIds(
+        user.id,
+        similar.map((item) => item.id),
+      )
+    : new Set<string>();
+
+  const reportLink = !isOwner && !restricted && (
+    <Link
+      href={user ? `/report?listing=${listing.id}` : "/login"}
+      className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-muted hover:text-ink"
+    >
+      <Icon name="flag" size={15} />
+      Пожаловаться на объявление
+    </Link>
+  );
+
   return (
-    <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2 sm:gap-6">
+    // На компьютере слева крупное фото, описание и похожие, справа закреплённая
+    // панель с ценой и продавцом. На телефоне всё идёт одной колонкой.
+    <article className="mx-auto grid max-w-3xl gap-4 sm:grid-cols-2 sm:gap-6 lg:max-w-none lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start lg:gap-x-8">
+      <nav
+        aria-label="Раздел"
+        className="-mb-2 hidden text-[13.5px] text-muted lg:col-span-2 lg:block"
+      >
+        <Link href="/" className="hover:text-ink">
+          Все вещи
+        </Link>
+        {category && (
+          <>
+            {" › "}
+            <Link
+              href={feedHref(parseFeedFilters({ category: category.slug }))}
+              className="hover:text-ink"
+            >
+              {category.name}
+            </Link>
+          </>
+        )}
+        {" › "}
+        <span>{listing.title}</span>
+      </nav>
       {chatLimitHit && (
         <p
           role="alert"
@@ -97,47 +141,27 @@ async function ListingDetails({
         </div>
       )}
       {listing.photos.length > 0 ? (
-        <div>
-          <ul className="flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-2xl [scrollbar-width:none]">
-            {listing.photos.map((photo, index) => (
-              <li
-                key={photo.id}
-                className="aspect-square w-full shrink-0 snap-center overflow-hidden rounded-2xl"
-                style={{ background: tint }}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo.url}
-                  alt={`${listing.title}, фото ${index + 1}`}
-                  loading={index === 0 ? "eager" : "lazy"}
-                  className="size-full object-contain"
-                />
-              </li>
-            ))}
-          </ul>
-          {listing.photos.length > 1 && (
-            <p className="mt-1.5 text-center text-xs text-muted">
-              {listing.photos.length} фото, листайте вбок
-            </p>
-          )}
+        <div className="lg:col-start-1">
+          <Gallery photos={listing.photos} title={listing.title} tint={tint} />
         </div>
       ) : (
         <div
-          className="flex aspect-square items-center justify-center rounded-2xl text-9xl"
+          className="flex aspect-square items-center justify-center rounded-2xl text-9xl lg:col-start-1 lg:aspect-[4/3] lg:text-[200px]"
           style={{ background: tint }}
         >
           <span aria-hidden>{category?.icon ?? "📦"}</span>
         </div>
       )}
 
-      <div className="flex flex-col gap-4">
-        <div className="px-1 pt-1">
+      <div className="flex flex-col gap-4 lg:sticky lg:top-[100px] lg:col-start-2 lg:row-span-3 lg:gap-3.5">
+        <div className="flex flex-col gap-4 lg:gap-5 lg:rounded-2xl lg:bg-surface lg:p-6 lg:shadow-card">
+        <div className="px-1 pt-1 lg:p-0">
           {listing.status !== "active" && (
             <p className="mb-2 inline-block rounded-full bg-ink/85 px-3 py-1 text-xs font-semibold text-white">
               {statusLabels[listing.status]}
             </p>
           )}
-          <p className="font-display text-[32px] leading-tight font-bold">
+          <p className="font-display text-[32px] leading-tight font-bold lg:text-4xl">
             {isFree ? (
               <span className="text-free">Даром</span>
             ) : (
@@ -154,11 +178,11 @@ async function ListingDetails({
             </span>
           </p>
           <ul className="mt-3.5 flex flex-wrap gap-2 text-[12.5px] font-semibold">
-            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card">
+            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card lg:bg-page lg:shadow-none">
               <span aria-hidden>{category?.icon ?? "📦"}</span>{" "}
               {category?.name ?? "Другое"}
             </li>
-            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card">
+            <li className="rounded-full bg-surface px-3.5 py-2 shadow-card lg:bg-page lg:shadow-none">
               Состояние: {conditionLabels[listing.condition].toLowerCase()}
             </li>
           </ul>
@@ -166,7 +190,7 @@ async function ListingDetails({
 
         <div>
           {isOwner ? (
-            <div className="rounded-xl bg-surface p-5 shadow-card">
+            <div className="rounded-xl bg-surface p-5 shadow-card lg:rounded-none lg:border-t lg:border-line lg:p-0 lg:pt-5 lg:shadow-none">
               <OwnerActions
                 listingId={listing.id}
                 status={listing.status}
@@ -181,6 +205,7 @@ async function ListingDetails({
               loggedIn={Boolean(user)}
             />
           )}
+        </div>
         </div>
 
         <Link
@@ -209,25 +234,43 @@ async function ListingDetails({
             </span>
           </span>
         </Link>
+        <p className="hidden rounded-[20px] bg-free-soft px-[18px] py-3.5 text-[13.5px] leading-snug font-medium text-free lg:block">
+          Встречайтесь в людных местах и не переводите предоплату незнакомым
+          людям.
+        </p>
+        {reportLink && (
+          <p className="hidden text-center lg:block">{reportLink}</p>
+        )}
       </div>
 
-      <div className="rounded-xl bg-surface p-5 shadow-card sm:col-span-2">
-        <h2 className="text-[17px] font-bold">Описание</h2>
-        <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line">
+      <div className="rounded-xl bg-surface p-5 shadow-card sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:p-6">
+        <h2 className="text-[17px] font-bold lg:text-xl">Описание</h2>
+        <p className="mt-2 text-sm leading-relaxed break-words whitespace-pre-line lg:text-[15px]">
           {listing.description}
         </p>
       </div>
 
-      {!isOwner && !restricted && (
-        <p className="text-center sm:col-span-2">
-          <Link
-            href={user ? `/report?listing=${listing.id}` : "/login"}
-            className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] text-muted hover:text-ink"
-          >
-            <Icon name="flag" size={15} />
-            Пожаловаться на объявление
-          </Link>
-        </p>
+      {similar.length > 0 && (
+        <section
+          aria-labelledby="similar-title"
+          className="sm:col-span-2 lg:col-span-1 lg:col-start-1 lg:mt-2"
+        >
+          <h2 id="similar-title" className="text-[19px] font-bold lg:text-[22px]">
+            Похожие объявления
+          </h2>
+          <div className="mt-3">
+            <ListingGrid
+              layout="four"
+              listings={similar}
+              favoriteIds={similarFavorites}
+              emptyText=""
+            />
+          </div>
+        </section>
+      )}
+
+      {reportLink && (
+        <p className="text-center sm:col-span-2 lg:hidden">{reportLink}</p>
       )}
     </article>
   );

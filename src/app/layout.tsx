@@ -38,7 +38,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ru" className={`${golos.variable} ${lora.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">
         <Header />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-2 pb-28 sm:pt-4 sm:pb-10">
+        <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-2 pb-28 sm:pt-4 sm:pb-10 lg:px-8 lg:pt-6 lg:pb-12">
           {children}
         </main>
         <BottomNav
